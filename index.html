@@ -252,7 +252,7 @@ function render() {
 
         const text = document.createElement("div");
         const sign = t.type === "income" ? "+" : "-";
-        text.textContent = t.date + " | " +
+        text.textContent = t.date.split("-").reverse().join(".") + " | " +
             t.category + " | " +
             T[lang][t.account] + " | " +
             sign + Finance.euro(t.amount / 100);
