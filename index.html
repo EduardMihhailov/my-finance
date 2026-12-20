@@ -1,167 +1,334 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#101827">
-    <title>My Finance 1.0</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #101827;
-            color: #ffffff;
-        }
-        header {
-            padding: 22px;
-            background: #1e293b;
-            text-align: center;
-        }
-        main {
-            max-width: 1000px;
-            margin: auto;
-            padding: 16px;
-        }
-        .dashboard {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            gap: 12px;
-        }
-        .card {
-            background: #1e293b;
-            padding: 20px;
-            border-radius: 14px;
-        }
-        .amount {
-            font-size: 26px;
-            font-weight: bold;
-            margin-top: 12px;
-        }
-        .income { color: #4ade80; }
-        .expense { color: #f87171; }
-        .balance { color: #38bdf8; }
-        nav {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-            gap: 10px;
-            margin-top: 22px;
-        }
-        button {
-            background: #334155;
-            color: white;
-            border: none;
-            padding: 16px;
-            border-radius: 10px;
-            font-size: 16px;
-            cursor: pointer;
-        }
-        button:hover { background: #475569; }
-        select {
-            padding: 10px;
-            border-radius: 8px;
-            font-size: 16px;
-        }
-        footer {
-            text-align: center;
-            padding: 24px;
-            color: #94a3b8;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мои финансы 1.0</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+}
+header {
+    background: #1e293b;
+    padding: 20px;
+    text-align: center;
+}
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 15px;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+.card, section {
+    background: #1e293b;
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
+.amount {
+    font-size: 25px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+.green { color: #4ade80; }
+.red { color: #f87171; }
+.blue { color: #38bdf8; }
+input, select, button {
+    width: 100%;
+    padding: 12px;
+    margin: 5px 0;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background: #334155;
+    color: white;
+    font-size: 16px;
+}
+button {
+    background: #2563eb;
+    cursor: pointer;
+}
+header select { max-width: 180px; }
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+nav button { flex: 1 1 130px; }
+.entry {
+    padding: 12px 0;
+    border-bottom: 1px solid #475569;
+    overflow-wrap: anywhere;
+}
+.entry button {
+    width: auto;
+    background: #991b1b;
+}
+[hidden] { display: none !important; }
+</style>
 </head>
 <body>
 
 <header>
-    <h1 data-key="title">Мои финансы</h1>
-    <p>My Finance 1.0</p>
-    <select id="language" onchange="setLanguage(this.value)">
-        <option value="ru">Русский</option>
-        <option value="fi">Suomi</option>
-    </select>
+<h1 data-key="title">Мои финансы</h1>
+<p>My Finance 1.0</p>
+<select id="language">
+<option value="ru">Русский</option>
+<option value="fi">Suomi</option>
+</select>
 </header>
 
 <main>
-    <h2 data-key="home">Главная</h2>
-
-    <div class="dashboard">
-        <div class="card">
-            <div data-key="balance">Текущий баланс</div>
-            <div class="amount balance">0,00 €</div>
-        </div>
-        <div class="card">
-            <div data-key="income">Доходы</div>
-            <div class="amount income">0,00 €</div>
-        </div>
-        <div class="card">
-            <div data-key="expenses">Расходы</div>
-            <div class="amount expense">0,00 €</div>
-        </div>
-        <div class="card">
-            <div data-key="payments">Платежи</div>
-            <div class="amount">0,00 €</div>
-        </div>
-        <div class="card">
-            <div data-key="debts">Кредиты и долги</div>
-            <div class="amount expense">0,00 €</div>
-        </div>
-        <div class="card">
-            <div data-key="available">Свободные деньги</div>
-            <div class="amount income">0,00 €</div>
-        </div>
+<div class="grid">
+    <div class="card">
+        <div data-key="balance"></div>
+        <div id="balance" class="amount blue"></div>
     </div>
+    <div class="card">
+        <div data-key="bank"></div>
+        <div id="bank" class="amount"></div>
+    </div>
+    <div class="card">
+        <div data-key="cash"></div>
+        <div id="cash" class="amount"></div>
+    </div>
+    <div class="card">
+        <div data-key="income"></div>
+        <div id="income" class="amount green"></div>
+    </div>
+    <div class="card">
+        <div data-key="expense"></div>
+        <div id="expense" class="amount red"></div>
+    </div>
+</div>
 
-    <nav>
-        <button data-key="home">Главная</button>
-        <button data-key="income">Доходы</button>
-        <button data-key="expenses">Расходы</button>
-        <button data-key="payments">Платежи</button>
-        <button data-key="debts">Кредиты и долги</button>
-        <button data-key="calendar">Календарь</button>
-        <button data-key="settings">Настройки</button>
-    </nav>
+<nav>
+<button onclick="show('history')" data-key="home"></button>
+<button onclick="openEntry('income')" data-key="income"></button>
+<button onclick="openEntry('expense')" data-key="expense"></button>
+<button onclick="show('future')" data-key="payments"></button>
+<button onclick="show('future')" data-key="debts"></button>
+<button onclick="show('future')" data-key="calendar"></button>
+<button onclick="show('settings')" data-key="settings"></button>
+</nav>
+
+<section id="settings" hidden>
+<h2 data-key="initial"></h2>
+<form id="balanceForm">
+<label data-key="bank"></label>
+<input id="startBank" type="number" step="0.01" required>
+<label data-key="cash"></label>
+<input id="startCash" type="number" step="0.01" min="0" required>
+<button data-key="save"></button>
+</form>
+</section>
+
+<section id="entry" hidden>
+<h2 id="entryTitle"></h2>
+<form id="entryForm">
+<label data-key="amount"></label>
+<input id="amount" type="number" min="0.01" step="0.01" required>
+<label data-key="category"></label>
+<input id="category" type="text" required maxlength="100">
+<label data-key="account"></label>
+<select id="account">
+<option value="bank" data-key="bank"></option>
+<option value="cash" data-key="cash"></option>
+</select>
+<label data-key="date"></label>
+<input id="date" type="date" required>
+<button data-key="save"></button>
+</form>
+</section>
+
+<section id="history">
+<h2 data-key="history"></h2>
+<div id="transactions"></div>
+</section>
+
+<section id="future" hidden>
+<p data-key="soon"></p>
+</section>
 </main>
 
-<footer>My Finance 1.0</footer>
+<script src="app.js"></script>
 
 <script>
-const translations = {
-    ru: {
-        title: "Мои финансы",
-        home: "Главная",
-        balance: "Текущий баланс",
-        income: "Доходы",
-        expenses: "Расходы",
-        payments: "Платежи",
-        debts: "Кредиты и долги",
-        available: "Свободные деньги",
-        calendar: "Календарь",
-        settings: "Настройки"
-    },
-    fi: {
-        title: "Oma talous",
-        home: "Etusivu",
-        balance: "Nykyinen saldo",
-        income: "Tulot",
-        expenses: "Menot",
-        payments: "Maksut",
-        debts: "Lainat ja velat",
-        available: "Käytettävissä olevat varat",
-        calendar: "Kalenteri",
-        settings: "Asetukset"
+const T = {
+ru: {
+    title: "Мои финансы",
+    home: "Главная",
+    balance: "Текущий баланс",
+    bank: "Банковский счёт",
+    cash: "Наличные",
+    income: "Доходы",
+    expense: "Расходы",
+    payments: "Платежи",
+    debts: "Кредиты и долги",
+    calendar: "Календарь",
+    settings: "Настройки",
+    initial: "Начальные остатки",
+    amount: "Сумма (€)",
+    category: "Категория",
+    account: "Счёт",
+    date: "Дата",
+    save: "Сохранить",
+    history: "История операций",
+    remove: "Удалить",
+    confirm: "Удалить эту операцию?",
+    empty: "Пока нет операций",
+    soon: "Раздел пока в разработке",
+    error: "Не удалось сохранить данные"
+},
+fi: {
+    title: "Oma talous",
+    home: "Etusivu",
+    balance: "Nykyinen saldo",
+    bank: "Pankkitili",
+    cash: "Käteinen",
+    income: "Tulot",
+    expense: "Menot",
+    payments: "Maksut",
+    debts: "Lainat ja velat",
+    calendar: "Kalenteri",
+    settings: "Asetukset",
+    initial: "Alkusaldot",
+    amount: "Summa (€)",
+    category: "Luokka",
+    account: "Tili",
+    date: "Päivämäärä",
+    save: "Tallenna",
+    history: "Tapahtumahistoria",
+    remove: "Poista",
+    confirm: "Poistetaanko tapahtuma?",
+    empty: "Ei tapahtumia",
+    soon: "Osio on kehitteillä",
+    error: "Tallennus epäonnistui"
+}
+};
+
+const el = id => document.getElementById(id);
+let lang = localStorage.getItem("financeLanguage") === "fi" ? "fi" : "ru";
+let type = "income";
+
+function show(id) {
+    document.querySelectorAll("main section").forEach(s => {
+        s.hidden = s.id !== id;
+    });
+}
+
+function openEntry(value) {
+    type = value;
+    el("entryTitle").textContent = T[lang][type];
+    show("entry");
+}
+
+function render() {
+    el("balance").textContent = Finance.euro(Finance.balance());
+    el("bank").textContent = Finance.euro(Finance.accountBalance("bank"));
+    el("cash").textContent = Finance.euro(Finance.accountBalance("cash"));
+    el("income").textContent = Finance.euro(Finance.total("income"));
+    el("expense").textContent = Finance.euro(Finance.total("expense"));
+
+    const list = el("transactions");
+    list.replaceChildren();
+
+    if (!Finance.data.transactions.length) {
+        list.textContent = T[lang].empty;
+    }
+
+    [...Finance.data.transactions].reverse().forEach(t => {
+        const row = document.createElement("div");
+        row.className = "entry";
+
+        const text = document.createElement("div");
+        const sign = t.type === "income" ? "+" : "-";
+        text.textContent = t.date + " | " +
+            t.category + " | " +
+            T[lang][t.account] + " | " +
+            sign + Finance.euro(t.amount / 100);
+        text.className = t.type === "income" ? "green" : "red";
+
+        const button = document.createElement("button");
+        button.textContent = T[lang].remove;
+        button.onclick = () => {
+            if (confirm(T[lang].confirm)) {
+                Finance.removeTransaction(t.id);
+                render();
+            }
+        };
+
+        row.append(text, button);
+        list.append(row);
+    });
+}
+
+function setLanguage(value) {
+    lang = value;
+    document.documentElement.lang = lang;
+    localStorage.setItem("financeLanguage", lang);
+    el("language").value = lang;
+    document.querySelectorAll("[data-key]").forEach(node => {
+        node.textContent = T[lang][node.dataset.key];
+    });
+    el("entryTitle").textContent = T[lang][type];
+    render();
+}
+
+el("language").onchange = e => setLanguage(e.target.value);
+
+el("balanceForm").onsubmit = e => {
+    e.preventDefault();
+    const bank = el("startBank").valueAsNumber;
+    const cash = el("startCash").valueAsNumber;
+
+    if (!Number.isFinite(bank) || !Number.isFinite(cash)) return;
+
+    Finance.setBalance(bank, cash);
+    render();
+    show("history");
+};
+
+el("entryForm").onsubmit = e => {
+    e.preventDefault();
+
+    const ok = Finance.addTransaction(
+        type,
+        el("amount").valueAsNumber,
+        el("category").value.trim(),
+        el("account").value,
+        el("date").value
+    );
+
+    if (ok) {
+        el("amount").value = "";
+        el("category").value = "";
+        render();
+        show("history");
+    } else {
+        alert(T[lang].error);
     }
 };
 
-function setLanguage(lang) {
-    document.documentElement.lang = lang;
-    document.querySelectorAll("[data-key]").forEach(el => {
-        el.textContent = translations[lang][el.dataset.key];
-    });
-    localStorage.setItem("financeLanguage", lang);
-    document.getElementById("language").value = lang;
-}
+el("startBank").value = Finance.data.bank / 100;
+el("startCash").value = Finance.data.cash / 100;
 
-setLanguage(localStorage.getItem("financeLanguage") || "ru");
+const now = new Date();
+el("date").value =
+    now.getFullYear() + "-" +
+    String(now.getMonth() + 1).padStart(2, "0") + "-" +
+    String(now.getDate()).padStart(2, "0");
+
+setLanguage(lang);
 </script>
-
 </body>
 </html>
