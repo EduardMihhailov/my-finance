@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101827">
+    <title>My Finance 1.0</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: #ffffff;
+        }
+        header {
+            padding: 22px;
+            background: #1e293b;
+            text-align: center;
+        }
+        main {
+            max-width: 1000px;
+            margin: auto;
+            padding: 16px;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 14px;
+        }
+        .amount {
+            font-size: 26px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+        .income { color: #4ade80; }
+        .expense { color: #f87171; }
+        .balance { color: #38bdf8; }
+        nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 10px;
+            margin-top: 22px;
+        }
+        button {
+            background: #334155;
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background: #475569; }
+        select {
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        footer {
+            text-align: center;
+            padding: 24px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 data-key="title">Мои финансы</h1>
+    <p>My Finance 1.0</p>
+    <select id="language" onchange="setLanguage(this.value)">
+        <option value="ru">Русский</option>
+        <option value="fi">Suomi</option>
+    </select>
+</header>
+
+<main>
+    <h2 data-key="home">Главная</h2>
+
+    <div class="dashboard">
+        <div class="card">
+            <div data-key="balance">Текущий баланс</div>
+            <div class="amount balance">0,00 €</div>
+        </div>
+        <div class="card">
+            <div data-key="income">Доходы</div>
+            <div class="amount income">0,00 €</div>
+        </div>
+        <div class="card">
+            <div data-key="expenses">Расходы</div>
+            <div class="amount expense">0,00 €</div>
+        </div>
+        <div class="card">
+            <div data-key="payments">Платежи</div>
+            <div class="amount">0,00 €</div>
+        </div>
+        <div class="card">
+            <div data-key="debts">Кредиты и долги</div>
+            <div class="amount expense">0,00 €</div>
+        </div>
+        <div class="card">
+            <div data-key="available">Свободные деньги</div>
+            <div class="amount income">0,00 €</div>
+        </div>
+    </div>
+
+    <nav>
+        <button data-key="home">Главная</button>
+        <button data-key="income">Доходы</button>
+        <button data-key="expenses">Расходы</button>
+        <button data-key="payments">Платежи</button>
+        <button data-key="debts">Кредиты и долги</button>
+        <button data-key="calendar">Календарь</button>
+        <button data-key="settings">Настройки</button>
+    </nav>
+</main>
+
+<footer>My Finance 1.0</footer>
+
+<script>
+const translations = {
+    ru: {
+        title: "Мои финансы",
+        home: "Главная",
+        balance: "Текущий баланс",
+        income: "Доходы",
+        expenses: "Расходы",
+        payments: "Платежи",
+        debts: "Кредиты и долги",
+        available: "Свободные деньги",
+        calendar: "Календарь",
+        settings: "Настройки"
+    },
+    fi: {
+        title: "Oma talous",
+        home: "Etusivu",
+        balance: "Nykyinen saldo",
+        income: "Tulot",
+        expenses: "Menot",
+        payments: "Maksut",
+        debts: "Lainat ja velat",
+        available: "Käytettävissä olevat varat",
+        calendar: "Kalenteri",
+        settings: "Asetukset"
+    }
+};
+
+function setLanguage(lang) {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-key]").forEach(el => {
+        el.textContent = translations[lang][el.dataset.key];
+    });
+    localStorage.setItem("financeLanguage", lang);
+    document.getElementById("language").value = lang;
+}
+
+setLanguage(localStorage.getItem("financeLanguage") || "ru");
+</script>
+
+</body>
+</html>
