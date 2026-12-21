@@ -7,7 +7,7 @@ const Finance = {
     },
 
     load() {
-        const saved = localStorage.getItem("myFinanceData");
+        const saved = localStorage.getItem("myFinanceData15");
         if (saved) {
             this.data = JSON.parse(saved);
             if (!Array.isArray(this.data.payments)) this.data.payments = [];
@@ -17,7 +17,7 @@ const Finance = {
 
     save() {
         localStorage.setItem(
-            "myFinanceData",
+            "myFinanceData15",
             JSON.stringify(this.data)
         );
     },
@@ -138,3 +138,10 @@ const originalRemove=Finance.removeTransaction;Finance.removeTransaction=functio
 Finance.editTransaction=function(id,type,amount,category,account,date){const t=this.data.transactions.find(x=>x.id===id);const n=Math.round(amount*100);if(!t||t.debtId||t.paymentId||!Number.isSafeInteger(n)||n<=0||!category||!date||!['income','expense'].includes(type)||!['bank','cash'].includes(account))return false;Object.assign(t,{type,amount:n,category,account,date});this.save();return true;};
 Finance.monthReport=function(month){const r={income:0,expense:0,end:this.data.bank+this.data.cash,categories:Object.create(null)};for(const t of this.data.transactions){const n=t.type==='income'?t.amount:-t.amount;if(t.date.slice(0,7)<=month)r.end+=n;if(t.date.slice(0,7)===month){r[t.type]+=t.amount;const k=t.type==='income'?'+ '+t.category:'− '+t.category;r.categories[k]=(r.categories[k]||0)+t.amount;}}return r;};
 Finance.validBackup=function(d){const num=Number.isSafeInteger, str=x=>typeof x==='string'&&x.length>0, date=x=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x), acc=x=>['bank','cash'].includes(x), unique=a=>new Set(a.map(x=>x.id)).size===a.length;return !!d&&num(d.bank)&&num(d.cash)&&Array.isArray(d.transactions)&&Array.isArray(d.payments)&&Array.isArray(d.debts)&&d.transactions.every(t=>t&&str(t.id)&&['income','expense'].includes(t.type)&&num(t.amount)&&t.amount>0&&str(t.category)&&acc(t.account)&&date(t.date)&&(!t.paymentId||d.payments.some(p=>p&&p.id===t.paymentId))&&(!t.debtId||(num(t.principal)&&t.principal>=0&&num(t.interest)&&t.interest>=0&&t.amount===t.principal+t.interest&&date(t.previousDue)&&date(t.nextDue)&&d.debts.some(b=>b&&b.id===t.debtId))))&&d.payments.every(p=>p&&str(p.id)&&num(p.amount)&&p.amount>0&&str(p.category)&&acc(p.account)&&date(p.date))&&d.debts.every(b=>b&&str(b.id)&&str(b.name)&&['owe','owed'].includes(b.direction)&&num(b.original)&&num(b.remaining)&&num(b.monthly)&&b.original>=b.remaining&&b.remaining>=0&&b.monthly>=0&&date(b.date)&&d.transactions.filter(t=>t.debtId===b.id).reduce((s,t)=>s+t.principal,0)<=b.remaining)&&unique(d.transactions)&&unique(d.payments)&&unique(d.debts);};
+// 1.5: monthly schedules and interest calculations.
+Finance.nextMonth=function(date,day){const [y,m,d]=date.split('-').map(Number);const n=new Date(y,m,1);return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(Math.min(day||d,new Date(n.getFullYear(),n.getMonth()+1,0).getDate())).padStart(2,'0');};
+const addP15=Finance.addPayment;Finance.addPayment=function(a,c,acc,date,repeat=false){if(!addP15.call(this,a,c,acc,date))return false;const p=this.data.payments.at(-1);if(repeat){p.series=p.id;p.day=Number(date.slice(-2));}this.save();return true;};
+Finance.generate=function(until){let changed=false;const groups=new Map();for(const p of this.data.payments){if(p.series&&(!groups.has(p.series)||groups.get(p.series).date<p.date))groups.set(p.series,p);}for(const p of groups.values()){if(p.stopped)continue;let date=this.nextMonth(p.date,p.day);for(let i=0;date<=until&&i<1200;i++,date=this.nextMonth(date,p.day)){if(!this.data.payments.some(x=>x.series===p.series&&x.date===date)){this.data.payments.push({...p,id:crypto.randomUUID(),date});changed=true;}}}if(changed)this.save();};
+const removeP15=Finance.removePayment;Finance.removePayment=function(id){const p=this.data.payments.find(x=>x.id===id);if(p?.series&&!this.paid(id)){for(const x of this.data.payments)if(x.series===p.series)x.stopped=true;}return removeP15.call(this,id);};
+Finance.quote=function(d,total){const rem=this.remaining(d),interest=Math.round(rem*(d.rate||0)/1200),fee=d.fee||0;const amount=Math.min(total,rem+interest+fee);return {principal:Math.max(0,amount-interest-fee),interest:Math.min(interest,amount),fee:Math.min(fee,Math.max(0,amount-interest)),amount};};
+const addD15=Finance.addDebt;Finance.addDebt=function(n,dir,o,r,m,date,rate=0,fee=0){if(!Number.isFinite(rate)||rate<0||!Number.isFinite(fee)||fee<0)return false;if(!addD15.call(this,n,dir,o,r,m,date))return false;Object.assign(this.data.debts.at(-1),{rate,fee:Math.round(fee*100),day:Number(date.slice(-2))});this.save();return true;};

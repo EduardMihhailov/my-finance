@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мои финансы 1.4.1</title>
+<title>Мои финансы 1.5</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -80,7 +80,7 @@ nav button { flex: 1 1 130px; }
 
 <header>
 <h1 data-key="title">Мои финансы</h1>
-<p>My Finance 1.4.1</p>
+<p>My Finance 1.5</p>
 <select id="language">
 <option value="ru">Русский</option>
 <option value="fi">Suomi</option>
@@ -163,7 +163,7 @@ nav button { flex: 1 1 130px; }
 <label data-key="amount"></label><input id="pAmount" type="number" min="0.01" step="0.01" required>
 <label data-key="account"></label><select id="pAccount"><option value="bank" data-key="bank"></option><option value="cash" data-key="cash"></option></select>
 <label data-key="due"></label><input id="pDate" type="date" required>
-<button data-key="save"></button>
+<label><input type="checkbox" id="pRepeat" checked> <span data-key="repeat15"></span></label><button data-key="save"></button>
 </form>
 <div id="paymentList"></div>
 </section>
@@ -174,7 +174,7 @@ nav button { flex: 1 1 130px; }
 <label data-key="original"></label><input id="dOriginal" type="number" min="0.01" step="0.01" required>
 <label data-key="remaining"></label><input id="dRemaining" type="number" min="0.01" step="0.01" required>
 <label data-key="monthly"></label><input id="dMonthly" type="number" min="0" step="0.01" value="0" required>
-<label data-key="due"></label><input id="dDate" type="date" required><button data-key="save"></button></form><p id="debtSummary"></p><div id="debtList"></div></section>
+<label data-key="rate15"></label><input id="dRate" type="number" min="0" step="0.01" value="0" required><label data-key="fee15"></label><input id="dFee" type="number" min="0" step="0.01" value="0" required><label data-key="due"></label><input id="dDate" type="date" required><button data-key="save"></button></form><p id="debtSummary"></p><div id="debtList"></div></section>
 <section id="reportView" hidden><h2 data-key="report14"></h2><input type="month" id="month14" onchange="report14()"><div id="reportBody14"></div></section>
 <section id="future" hidden>
 <p data-key="soon"></p>
@@ -239,6 +239,7 @@ fi: {
 
 Object.assign(T.ru,{creditor:'Кредитор / должник',direction:'Тип долга',owe:'Я должен',owed:'Мне должны',original:'Первоначальная сумма (€)',remaining:'Остаток основного долга (€)',monthly:'Плановый платёж (€)',principal:'Погашение основного долга (€)',interest:'Проценты (€)',nextDue:'Следующий срок',settle:'Погасить / получить платёж',undoDebt:'Отменить последний платёж',closed:'Погашено',noDebts:'Нет долгов'});
 Object.assign(T.fi,{creditor:'Velkoja / velallinen',direction:'Velan tyyppi',owe:'Olen velkaa',owed:'Minulle ollaan velkaa',original:'Alkuperäinen summa (€)',remaining:'Jäljellä oleva pääoma (€)',monthly:'Suunniteltu maksu (€)',principal:'Lyhennys (€)',interest:'Korko (€)',nextDue:'Seuraava eräpäivä',settle:'Kirjaa maksu',undoDebt:'Peru viimeisin maksu',closed:'Maksettu',noDebts:'Ei velkoja'});
+Object.assign(T.ru,{repeat15:'Ежемесячно',rate15:'Годовая ставка (%)',fee15:'Комиссия (€)',get15:'Получить платёж',pay15:'Погасить',late15:'Просрочено',planned15:'Ожидает оплаты'});Object.assign(T.fi,{repeat15:'Kuukausittain',rate15:'Vuosikorko (%)',fee15:'Maksukulu (€)',get15:'Vastaanota maksu',pay15:'Lyhennä',late15:'Myöhässä',planned15:'Odottaa maksua'});
 const el = id => document.getElementById(id);
 let lang = localStorage.getItem("financeLanguage") === "fi" ? "fi" : "ru";
 let type = "income";
@@ -293,8 +294,8 @@ function renderPayments() {
         const row = document.createElement("div");
         row.className = "entry";
         const text = document.createElement("div");
-        text.textContent = p.date.split("-").reverse().join(".") + " | " + p.category + " | " + Finance.euro(p.amount/100) + " | " + T[lang][p.account] + " | " + T[lang][paid ? "paid" : "unpaid"];
-        text.className = paid ? "green" : "blue";
+        text.textContent = p.date.split("-").reverse().join(".") + " | " + p.category + " | " + Finance.euro(p.amount/100) + " | " + T[lang][p.account] + " | " + T[lang][paid ? "paid" : p.date<today()?"late15":"planned15"];
+        text.className = calStatus(p);
         const button = document.createElement("button");
         button.textContent = T[lang][paid ? "undo" : "pay"];
         button.onclick = () => { if (confirm(button.textContent + "?")) { Finance.togglePayment(p.id, today()); render(); } };
@@ -310,7 +311,7 @@ function renderPayments() {
 }
 el("paymentForm").onsubmit = e => {
     e.preventDefault();
-    if (Finance.addPayment(el("pAmount").valueAsNumber, el("pCategory").value.trim(), el("pAccount").value, el("pDate").value)) {
+    if (Finance.addPayment(el("pAmount").valueAsNumber, el("pCategory").value.trim(), el("pAccount").value, el("pDate").value,el("pRepeat").checked)) {
         el("pAmount").value = "";
         el("pCategory").value = "";
         render();
@@ -321,14 +322,15 @@ function renderDebts(){
  const tr=T[lang], list=el('debtList');list.replaceChildren();
  el('debtSummary').textContent=['owe','owed'].map(k=>tr[k]+': '+Finance.euro(Finance.data.debts.filter(d=>d.direction===k).reduce((s,d)=>s+Finance.remaining(d),0)/100)).join(' | ');
  if(!Finance.data.debts.length)list.textContent=tr.noDebts;
- for(const d of Finance.data.debts){const row=document.createElement('div');row.className='entry';const rem=Finance.remaining(d), h=document.createElement('strong');h.textContent=d.name+' | '+tr[d.direction]+' | '+tr.remaining+': '+Finance.euro(rem/100);row.append(h);
- const info=document.createElement('p');info.textContent=tr.original+': '+Finance.euro(d.original/100)+' | '+tr.monthly+': '+Finance.euro(d.monthly/100)+' | '+(rem?tr.due+': '+d.date.split('-').reverse().join('.'):tr.closed);row.append(info);
+ for(const d of Finance.data.debts){const row=document.createElement('details');row.className='entry';const rem=Finance.remaining(d), h=document.createElement('summary');h.textContent=d.name+' | '+tr[d.direction]+' | '+tr.remaining+': '+Finance.euro(rem/100);row.append(h);
+ const info=document.createElement('p');info.textContent=tr.original+': '+Finance.euro(d.original/100)+' | '+tr.monthly+': '+Finance.euro(d.monthly/100)+' | '+(rem?tr.due+': '+d.date.split('-').reverse().join('.'):tr.closed);row.append(info);const rate=document.createElement('input');rate.type='number';rate.min='0';rate.step='0.01';rate.value=d.rate||0;const rl=document.createElement('label');rl.textContent=tr.rate15;rl.append(rate);row.append(rl);rate.onchange=()=>{if(rate.valueAsNumber>=0){d.rate=rate.valueAsNumber;Finance.save();render();}};
  const history=Finance.data.transactions.filter(t=>t.debtId===d.id);for(const t of history){const p=document.createElement('p');p.textContent=t.date.split('-').reverse().join('.')+' | '+tr.principal+': '+Finance.euro(t.principal/100)+' | '+tr.interest+': '+Finance.euro(t.interest/100);row.append(p);}
- if(rem>0){const form=document.createElement('form');const field=(label,type,value)=>{const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');i.type=type;i.value=value;i.required=true;if(type==='number'){i.min='0';i.step='0.01';}form.append(l,i);return i;};const principal=field(tr.principal,'number',String(Math.min(rem,d.monthly)/100)),interest=field(tr.interest,'number','0'),date=field(tr.date,'date',today()),next=field(tr.nextDue,'date',d.date);const a=document.createElement('select');for(const k of ['bank','cash']){const o=document.createElement('option');o.value=k;o.textContent=tr[k];a.append(o);}const b=document.createElement('button');b.textContent=tr.settle;form.append(a,b);form.onsubmit=e=>{e.preventDefault();if(Finance.settleDebt(d.id,principal.valueAsNumber,interest.valueAsNumber,a.value,date.value,next.value))render();else alert(tr.error);};row.append(form);}
+ if(rem>0){const form=document.createElement('form');const field=(label,type,value)=>{const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');i.type=type;i.value=value;i.required=true;if(type==='number'){i.min='0';i.step='0.01';}form.append(l,i);return i;};const q=Finance.quote(d,d.monthly);const total=field(tr.amount,'number',String(q.amount/100)),principal=field(tr.principal,'number',String(q.principal/100)),interest=field(tr.interest+' / '+tr.fee15,'number',String((q.interest+q.fee)/100)),date=field(tr.date,'date',today()),next=field(tr.nextDue,'date',Finance.nextMonth(d.date,d.day));total.oninput=()=>{const v=Finance.quote(d,Math.round(total.valueAsNumber*100));principal.value=v.principal/100;interest.value=(v.interest+v.fee)/100;};const a=document.createElement('select');for(const k of ['bank','cash']){const o=document.createElement('option');o.value=k;o.textContent=tr[k];a.append(o);}const b=document.createElement('button');b.textContent=tr[d.direction==='owe'?'pay15':'get15'];form.append(a,b);form.onsubmit=e=>{e.preventDefault();if(Math.round(total.valueAsNumber*100)!==Math.round(principal.valueAsNumber*100)+Math.round(interest.valueAsNumber*100)){alert(tr.error);return;}if(Finance.settleDebt(d.id,principal.valueAsNumber,interest.valueAsNumber,a.value,date.value,next.value))render();else alert(tr.error);};row.append(form);}
  if(history.length){const b=document.createElement('button');b.textContent=tr.undoDebt;b.onclick=()=>{if(confirm(b.textContent+'?')){Finance.undoDebt(history.at(-1).id);render();}};row.append(b);}else{const b=document.createElement('button');b.textContent=tr.remove;b.onclick=()=>{if(confirm(tr.confirm)){Finance.data.debts=Finance.data.debts.filter(x=>x.id!==d.id);Finance.save();render();}};row.append(b);}list.append(row);}
 }
-el('dDate').value=today();el('debtForm').onsubmit=e=>{e.preventDefault();if(Finance.addDebt(el('dName').value.trim(),el('dDirection').value,el('dOriginal').valueAsNumber,el('dRemaining').valueAsNumber,el('dMonthly').valueAsNumber,el('dDate').value)){e.target.reset();el('dDate').value=today();render();}else alert(T[lang].error);};
+el('dDate').value=today();el('debtForm').onsubmit=e=>{e.preventDefault();if(Finance.addDebt(el('dName').value.trim(),el('dDirection').value,el('dOriginal').valueAsNumber,el('dRemaining').valueAsNumber,el('dMonthly').valueAsNumber,el('dDate').value,el('dRate').valueAsNumber,el('dFee').valueAsNumber)){e.target.reset();el('dDate').value=today();render();}else alert(T[lang].error);};
 function render() {
+    Finance.generate(Finance.nextMonth(today(),31));
     report14();
     renderDebts();
     renderPayments();
@@ -436,8 +438,9 @@ let edit14=null;
 Object.assign(T.ru,{report14:'Отчёты',backup14:'Резервное копирование',export14:'Скачать резервную копию',import14:'Восстановить из файла',edit14:'Редактировать',net14:'Разница за месяц',end14:'Остаток на конец месяца',restoreAsk14:'Заменить текущие данные данными из файла? Сначала сохраните резервную копию.',bad14:'Некорректный файл резервной копии',done14:'Данные восстановлены'});
 Object.assign(T.fi,{report14:'Raportit',backup14:'Varmuuskopiointi',export14:'Lataa varmuuskopio',import14:'Palauta tiedostosta',edit14:'Muokkaa',net14:'Kuukauden nettotulos',end14:'Kuukauden loppusaldo',restoreAsk14:'Korvataanko nykyiset tiedot? Tallenna ensin varmuuskopio.',bad14:'Virheellinen varmuuskopio',done14:'Tiedot palautettu'});
 function backup14(){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(Finance.data,null,2)],{type:'application/json'}));a.href=u;a.download='MyFinance-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-el('restore14').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Finance.validBackup(d))throw Error();if(confirm(T[lang].restoreAsk14)){localStorage.setItem('myFinanceData',JSON.stringify(d));Finance.data=d;edit14=null;el('startBank').value=d.bank/100;el('startCash').value=d.cash/100;render();alert(T[lang].done14);}}catch(err){alert(T[lang].bad14);}finally{e.target.value='';}};
+el('restore14').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Finance.validBackup(d))throw Error();if(confirm(T[lang].restoreAsk14)){localStorage.setItem('myFinanceData15',JSON.stringify(d));Finance.data=d;edit14=null;el('startBank').value=d.bank/100;el('startCash').value=d.cash/100;render();alert(T[lang].done14);}}catch(err){alert(T[lang].bad14);}finally{e.target.value='';}};
 function report14(){const m=el('month14');if(!m.value)m.value=today().slice(0,7);const r=Finance.monthReport(m.value), box=el('reportBody14');box.replaceChildren();const add=(label,n)=>{const p=document.createElement('p');p.textContent=label+': '+Finance.euro(n/100);box.append(p);};add(T[lang].income,r.income);add(T[lang].expense,r.expense);add(T[lang].net14,r.income-r.expense);add(T[lang].end14,r.end);for(const [k,v] of Object.entries(r.categories))add(k,v);}
+document.addEventListener('focusin',e=>{if(e.target.matches('input[type=number]')&&e.target.value!==''&&Number(e.target.value)===0){e.target.dataset.zero15='1';e.target.value='';}});document.addEventListener('focusout',e=>{if(e.target.matches('input[type=number]')&&e.target.dataset.zero15){if(e.target.value==='')e.target.value='0';delete e.target.dataset.zero15;}});
 setLanguage(lang);
 </script>
 </body>
