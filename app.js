@@ -7,7 +7,7 @@ const Finance = {
     },
 
     load() {
-        const saved = localStorage.getItem("myFinanceData15");
+        const saved = localStorage.getItem("myFinanceData16");
         if (saved) {
             this.data = JSON.parse(saved);
             if (!Array.isArray(this.data.payments)) this.data.payments = [];
@@ -17,7 +17,7 @@ const Finance = {
 
     save() {
         localStorage.setItem(
-            "myFinanceData15",
+            "myFinanceData16",
             JSON.stringify(this.data)
         );
     },

@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мои финансы 1.5</title>
+<title>Мои финансы 1.6</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -81,14 +81,14 @@ nav button { flex: 1 1 130px; }
 
 <header>
 <h1 data-key="title">Мои финансы</h1>
-<p>My Finance 1.5</p>
+<p>My Finance 1.6</p>
 <select id="language">
 <option value="ru">Русский</option>
 <option value="fi">Suomi</option>
 </select>
 </header>
 
-<main>
+<section style="padding:12px;max-width:700px;margin:auto"><form id="syncForm"><input id="syncEmail" type="email" placeholder="Email" required autocomplete="username"><input id="syncPassword" type="password" placeholder="Пароль / Salasana" required autocomplete="current-password"><button type="submit">Войти / Kirjaudu</button></form><button id="syncOut" hidden>Выйти / Kirjaudu ulos</button><button id="syncRetry" hidden>Повторить / Yritä uudelleen</button><div id="syncStatus" role="status">Локальный режим / Paikallinen tila</div></section><main>
 <div class="grid">
     <div class="card">
         <div data-key="balance"></div>
@@ -439,10 +439,11 @@ let edit14=null;
 Object.assign(T.ru,{report14:'Отчёты',backup14:'Резервное копирование',export14:'Скачать резервную копию',import14:'Восстановить из файла',edit14:'Редактировать',net14:'Разница за месяц',end14:'Остаток на конец месяца',restoreAsk14:'Заменить текущие данные данными из файла? Сначала сохраните резервную копию.',bad14:'Некорректный файл резервной копии',done14:'Данные восстановлены'});
 Object.assign(T.fi,{report14:'Raportit',backup14:'Varmuuskopiointi',export14:'Lataa varmuuskopio',import14:'Palauta tiedostosta',edit14:'Muokkaa',net14:'Kuukauden nettotulos',end14:'Kuukauden loppusaldo',restoreAsk14:'Korvataanko nykyiset tiedot? Tallenna ensin varmuuskopio.',bad14:'Virheellinen varmuuskopio',done14:'Tiedot palautettu'});
 function backup14(){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(Finance.data,null,2)],{type:'application/json'}));a.href=u;a.download='MyFinance-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-el('restore14').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Finance.validBackup(d))throw Error();if(confirm(T[lang].restoreAsk14)){localStorage.setItem('myFinanceData15',JSON.stringify(d));Finance.data=d;edit14=null;el('startBank').value=d.bank/100;el('startCash').value=d.cash/100;render();alert(T[lang].done14);}}catch(err){alert(T[lang].bad14);}finally{e.target.value='';}};
+el('restore14').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Finance.validBackup(d))throw Error();if(confirm(T[lang].restoreAsk14)){Finance.data=d;Finance.save();edit14=null;el('startBank').value=d.bank/100;el('startCash').value=d.cash/100;render();alert(T[lang].done14);}}catch(err){alert(T[lang].bad14);}finally{e.target.value='';}};
 function report14(){const m=el('month14');if(!m.value)m.value=today().slice(0,7);const r=Finance.monthReport(m.value), box=el('reportBody14');box.replaceChildren();const add=(label,n)=>{const p=document.createElement('p');p.textContent=label+': '+Finance.euro(n/100);box.append(p);};add(T[lang].income,r.income);add(T[lang].expense,r.expense);add(T[lang].net14,r.income-r.expense);add(T[lang].end14,r.end);for(const [k,v] of Object.entries(r.categories))add(k,v);}
 document.addEventListener('focusin',e=>{if(e.target.matches('input[type=number]')&&e.target.value!==''&&Number(e.target.value)===0){e.target.dataset.zero15='1';e.target.value='';}});document.addEventListener('focusout',e=>{if(e.target.matches('input[type=number]')&&e.target.dataset.zero15){if(e.target.value==='')e.target.value='0';delete e.target.dataset.zero15;}});
 setLanguage(lang);
 </script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>
