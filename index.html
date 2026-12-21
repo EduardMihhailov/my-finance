@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мои финансы 1.6</title>
+<title>Мои финансы 1.6.1</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -81,7 +81,7 @@ nav button { flex: 1 1 130px; }
 
 <header>
 <h1 data-key="title">Мои финансы</h1>
-<p>My Finance 1.6</p>
+<p>My Finance 1.6.1</p>
 <select id="language">
 <option value="ru">Русский</option>
 <option value="fi">Suomi</option>
@@ -140,7 +140,7 @@ nav button { flex: 1 1 130px; }
 <label data-key="amount"></label>
 <input id="amount" type="number" min="0.01" step="0.01" required>
 <label data-key="category"></label>
-<input id="category" type="text" required maxlength="100">
+<select id="categoryPick" aria-label="Категория"></select><input id="category" type="text" maxlength="100">
 <label data-key="account"></label>
 <select id="account">
 <option value="bank" data-key="bank"></option>
@@ -160,7 +160,7 @@ nav button { flex: 1 1 130px; }
 <section id="payments" hidden>
 <h2 data-key="payments"></h2>
 <form id="paymentForm">
-<label data-key="category"></label><input id="pCategory" required maxlength="100">
+<label data-key="category"></label><select id="pCategoryPick" aria-label="Категория"></select><input id="pCategory" maxlength="100">
 <label data-key="amount"></label><input id="pAmount" type="number" min="0.01" step="0.01" required>
 <label data-key="account"></label><select id="pAccount"><option value="bank" data-key="bank"></option><option value="cash" data-key="cash"></option></select>
 <label data-key="due"></label><input id="pDate" type="date" required>
@@ -245,7 +245,24 @@ const el = id => document.getElementById(id);
 let lang = localStorage.getItem("financeLanguage") === "fi" ? "fi" : "ru";
 let type = "income";
 
+const categorySets = {
+ income: [['Зарплата','Palkka'],['Пенсия','Eläke'],['Пособие','Etuus'],['Подработка','Sivutulo'],['Возврат денег','Palautus'],['Подарок','Lahja']],
+ expense: [['Продукты','Ruoka'],['Жильё','Asuminen'],['Электричество','Sähkö'],['Вода','Vesi'],['Телефон и интернет','Puhelin ja internet'],['Топливо','Polttoaine'],['Автомобиль','Auto'],['Страховка','Vakuutus'],['Здоровье','Terveys'],['Одежда','Vaatteet'],['Кредиты','Lainat'],['Налоги','Verot'],['Развлечения','Vapaa-aika']]
+};
+function fillCategories(id, kind) {
+ const select=el(id+'Pick'), input=el(id), values=categorySets[kind].map(x=>x[lang==='fi'?1:0]);
+ const history=Finance.data.transactions.filter(t=>t.type===kind).map(t=>t.category);
+ if(kind==='expense') history.push(...Finance.data.payments.map(p=>p.category));
+ select.replaceChildren();
+ for(const [value,label] of [['',lang==='fi'?'Valitse luokka':'Выберите категорию'],...Array.from(new Set([...values,...history])).filter(Boolean).map(v=>[v,v]),['__custom__',lang==='fi'?'Oma luokka':'Своя категория']]){
+  const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);
+ }
+ select.value=Array.from(select.options).some(o=>o.value===input.value)?input.value:(input.value?'__custom__':'');
+ input.hidden=select.value!=='__custom__';
+ select.onchange=()=>{input.value=select.value==='__custom__'?'':select.value;input.hidden=select.value!=='__custom__';if(!input.hidden)input.focus();};
+}
 function show(id) {
+ if(id==='payments')fillCategories('pCategory','expense');
     document.querySelectorAll("main section").forEach(s => {
         s.hidden = s.id !== id;
     });
@@ -255,6 +272,7 @@ function openEntry(value) {
     edit14 = null;
     type = value;
     el("entryTitle").textContent = T[lang][edit14 ? "edit14" : type];
+    fillCategories("category",type);
     show("entry");
 }
 
@@ -331,6 +349,7 @@ function renderDebts(){
 }
 el('dDate').value=today();el('debtForm').onsubmit=e=>{e.preventDefault();if(Finance.addDebt(el('dName').value.trim(),el('dDirection').value,el('dOriginal').valueAsNumber,el('dRemaining').valueAsNumber,el('dMonthly').valueAsNumber,el('dDate').value,el('dRate').valueAsNumber,el('dFee').valueAsNumber)){e.target.reset();el('dDate').value=today();render();}else alert(T[lang].error);};
 function render() {
+    fillCategories("category",type);fillCategories("pCategory","expense");
     Finance.generate(Finance.nextMonth(today(),31));
     report14();
     renderDebts();
@@ -372,7 +391,7 @@ function render() {
         };
 
         row.append(text);
-        if(!t.debtId && !t.paymentId){const b=document.createElement("button");b.textContent=T[lang].edit14;b.onclick=()=>{openEntry(t.type);edit14=t.id;el("amount").value=t.amount/100;el("category").value=t.category;el("account").value=t.account;el("date").value=t.date;el("entryTitle").textContent=T[lang].edit14;};row.append(b);}
+        if(!t.debtId && !t.paymentId){const b=document.createElement("button");b.textContent=T[lang].edit14;b.onclick=()=>{openEntry(t.type);edit14=t.id;el("amount").value=t.amount/100;el("category").value=t.category;fillCategories("category",type);el("account").value=t.account;el("date").value=t.date;el("entryTitle").textContent=T[lang].edit14;};row.append(b);}
         row.append(button);
         list.append(row);
     });
@@ -407,6 +426,7 @@ el("balanceForm").onsubmit = e => {
 el("entryForm").onsubmit = e => {
     e.preventDefault();
 
+    if(!el("category").value.trim()){alert(T[lang].category);return;}
     const ok = (edit14 ? Finance.editTransaction.bind(Finance,edit14) : Finance.addTransaction.bind(Finance))(
         type,
         el("amount").valueAsNumber,
