@@ -145,3 +145,6 @@ Finance.generate=function(until){let changed=false;const groups=new Map();for(co
 const removeP15=Finance.removePayment;Finance.removePayment=function(id){const p=this.data.payments.find(x=>x.id===id);if(p?.series&&!this.paid(id)){for(const x of this.data.payments)if(x.series===p.series)x.stopped=true;}return removeP15.call(this,id);};
 Finance.quote=function(d,total){const rem=this.remaining(d),interest=Math.round(rem*(d.rate||0)/1200),fee=d.fee||0;const amount=Math.min(total,rem+interest+fee);return {principal:Math.max(0,amount-interest-fee),interest:Math.min(interest,amount),fee:Math.min(fee,Math.max(0,amount-interest)),amount};};
 const addD15=Finance.addDebt;Finance.addDebt=function(n,dir,o,r,m,date,rate=0,fee=0){if(!Number.isFinite(rate)||rate<0||!Number.isFinite(fee)||fee<0)return false;if(!addD15.call(this,n,dir,o,r,m,date))return false;Object.assign(this.data.debts.at(-1),{rate,fee:Math.round(fee*100),day:Number(date.slice(-2))});this.save();return true;};
+
+Finance.sortedTransactions=function(){return [...this.data.transactions].reverse().sort((a,b)=>b.date.localeCompare(a.date));};
+Finance.breakdown=function(){const r={initial:this.data.bank+this.data.cash,ordinary:0,paid:0};for(const t of this.data.transactions)if(t.type==='expense')r[t.paymentId||t.debtId?'paid':'ordinary']+=t.amount;return r;};
